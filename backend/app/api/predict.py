@@ -1,8 +1,12 @@
 from fastapi import APIRouter, Query, HTTPException
 from backend.app.services.data_service import get_all_matches, get_match_by_id, get_all_teams, get_all_venues
 from backend.app.services.ai_service import get_match_prediction
+import redis, json
+from backend.app.core.config import settings
 
 router = APIRouter(prefix="/api/v1", tags=["predictions"])
+
+redis_client = redis.Redis.from_url(settings.redis_url, decode_responses=True)
 
 @router.get("/matches")
 def get_matches():
@@ -29,9 +33,27 @@ def get_venues():
 @router.get("/predict")
 def predict_match(match_id: int):
     """Predicts a match using Gemini AI and our structured data."""
+    cache_key = f"prediction:match:{match_id}"
+
+    try:
+        cached_result = redis_client.get(cache_key)
+        if cached_result:
+            print(f"Cache HIT! Loading match {match_id} instantly.")
+            return json.loads(cached_result)
+    except redis.exceptions.ConnectionError:
+        print("Redis is unreachable. Falling back to Gemini.")
+        
+    print(f"Cache MISS! Generating match {match_id} via Gemini AI...")
+    
     prediction = get_match_prediction(match_id)
 
     if not prediction:
         raise HTTPException(status_code=404, detail=f"Prediction failed.")
         
+    try:
+        redis_client.setex(name=cache_key, time=86400, value=json.dumps(prediction))
+        print(f"Saved match {match_id} to Redis cache.")
+    except redis.exceptions.ConnectionError:
+        pass 
+
     return prediction

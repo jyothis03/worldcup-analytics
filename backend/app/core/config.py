@@ -5,6 +5,7 @@ class Settings(BaseSettings):
     gemini_api_key: str
     groq_api_key: str
     tavily_api_key: str    
+    redis_url: str = "redis://localhost:6379" 
 
     class Config:
         env_file = ".env"
