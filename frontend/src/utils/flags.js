@@ -49,7 +49,25 @@ export const countryCodes = {
   "Panama": "pa"
 };
 
-export const getFlagUrl = (teamName) => {
+export const getFlagUrl = (teamName, width = 80) => {
   const code = countryCodes[teamName];
-  return code ? `https://flagcdn.com/w40/${code}.png` : null;
+  return code ? `https://flagcdn.com/w${width}/${code}.png` : null;
+};
+
+export const getTeamShortCode = (teamName) => {
+  if (!teamName) return 'TBD';
+  const overrides = {
+    'South Africa': 'RSA',
+    'South Korea': 'KOR',
+    'Czech Republic': 'CZE',
+    'Bosnia & Herzegovina': 'BIH',
+    'Saudi Arabia': 'KSA',
+    'New Zealand': 'NZL',
+    'Ivory Coast': 'CIV',
+    'Cape Verde': 'CPV',
+    'DR Congo': 'COD',
+    'USA': 'USA',
+  };
+  if (overrides[teamName]) return overrides[teamName];
+  return teamName.slice(0, 3).toUpperCase();
 };
